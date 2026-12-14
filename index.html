@@ -480,15 +480,12 @@ function homeBody(){
   const cnt=s=>P.filter(p=>p.summary.status===s).length;
   const od=P.reduce((a,p)=>a+(p.summary.overdue||0),0);
   const pd=P.reduce((a,p)=>a+stepsPastDue(p).length,0);
-  const ks=P.map(p=>p.kpi_score).filter(v=>typeof v==='number');
-  const avgK=ks.length? ks.reduce((a,b)=>a+b,0)/ks.length : null;
   let h=`<div class="kpis">
     <div class="kpi"><div class="lbl">Active projects</div><div class="val">${P.length}</div><div class="foot">in current filter</div></div>
     <div class="kpi green"><div class="lbl">On Track</div><div class="val">${cnt('On Track')}</div><div class="foot">variance within threshold</div></div>
     <div class="kpi ${cnt('Behind')?'red':''}"><div class="lbl">Behind</div><div class="val">${cnt('Behind')}</div><div class="foot">${cnt('At Risk')} at risk · ${cnt('On Hold')} on hold</div></div>
     <div class="kpi ${od?'red':''}"><div class="lbl">Overdue activities</div><div class="val">${od}</div><div class="foot">at each project's cut-off</div></div>
     <div class="kpi ${pd?'amber':''}"><div class="lbl">Next steps past due</div><div class="val">${pd}</div><div class="foot">open actions, due before cut-off</div></div>
-    <div class="kpi"><div class="lbl">Avg KPI score</div><div class="val">${avgK===null?'—':pct(avgK,0)}</div><div class="foot">2027 PMO KPIs, applicable only</div></div>
   </div><div class="pcards">`;
   if(!P.length) h+=`<div class="empty">No projects match the filters.</div>`;
   P.forEach(p=>{
@@ -559,11 +556,9 @@ function dashTab(p){
     <div class="card"><h3>Delayed ${NOUN(p).low} history <span class="pill p-slate">${p.history.length}</span></h3><div class="sub">Finished after baseline end, or still open past it · most delayed first</div>
       ${p.history.length?`<table><thead><tr><th>${NOUN(p).one}</th><th>Owner</th><th class="n">Delay</th><th>Critical</th></tr></thead><tbody>${p.history.map(r=>`<tr><td>${esc(r.act)}</td><td>${esc(r.dept||'')}</td><td class="n late">${r.days} d</td><td>${r.crit==='Yes'?'<span class="pill p-red">Yes</span>':'<span style="color:var(--muted)">No</span>'}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">No delayed ${NOUN(p).low} recorded</div>`}</div>
   </div>
-  <div class="grid g2" style="margin-top:18px">
+  <div class="grid" style="margin-top:18px">
     <div class="card"><h3>Milestones <span class="pill p-slate">${ms.length}</span></h3><div class="sub">End points of the dependency chain (Milestone? = Yes)</div>
       ${ms.length?`<div class="tbl-wrap" style="max-height:420px"><table><thead><tr><th>ID</th><th>Milestone</th><th>Baseline end</th><th>Actual end</th><th>Result</th></tr></thead><tbody>${ms.map(m=>`<tr><td class="idc">${esc(m.id)}</td><td>${esc(m.act)}</td><td class="mono">${fd(m.bl)}</td><td class="mono">${fd(m.ae)}</td><td><span class="pill ${m.cls}">${m.res}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No milestones – Depends On is not filled in this tracker</div>'}</div>
-    <div class="card"><h3>2027 PMO KPI scorecard <span class="pill p-slate">score ${typeof p.kpi_score==='number'?pct(p.kpi_score,0):'—'}</span></h3><div class="sub">From the tracker's KPIs sheet · N/A KPIs excluded from the score</div>
-      <table><thead><tr><th>KPI</th><th class="n">Weight</th><th class="n">Actual</th><th class="n">Achievement</th><th>Status</th></tr></thead><tbody>${p.kpis.map(k=>`<tr><td><b>${esc(k.no)}. ${esc(k.name)}</b><div style="font-size:11.5px;color:var(--muted);margin-top:2px">${esc(k.target||'')}</div></td><td class="n">${typeof k.wt==='number'?pct(k.wt,0):'—'}</td><td class="n">${typeof k.actual==='number'?pct(k.actual,0):esc(k.actual||'—')}</td><td class="n">${typeof k.ach==='number'?pct(k.ach,0):esc(k.ach||'—')}</td><td>${(k.status||'').startsWith('✔')?'<span class="pill p-green">Achieved</span>':(k.status||'').startsWith('✖')?'<span class="pill p-red">Below target</span>':'<span class="pill p-grey">N/A</span>'}</td></tr>`).join('')}</tbody></table></div>
   </div>`;
   $('#pbody').innerHTML=h;
   if(p.ro) drawRollout(p,$('#rchart')); else drawSCurve(p,$('#scurve'));
@@ -739,7 +734,6 @@ function applyCutoff(p,cut){
   msgs.push(['i','Cut-off set to '+fd(cut)+' (upload date − 1 day)']);
   const fut=acts.filter(a=>a.ae && a.ae>cut).map(a=>a.id);
   if(fut.length) msgs.push(['w','Actual End after the cut-off: '+fut.join(', ')]);
-  msgs.push(['i','KPI scorecard is still as calculated in the tracker']);
   return msgs;
 }
 function prepItem(x){
@@ -866,4 +860,4 @@ route();
 </script>
 
 
-<chatgpt-sidebar data-rendered="true" data-gpts-theme="light"></chatgpt-sidebar></body></html>
+</body><chatgpt-sidebar data-rendered="true" data-gpts-theme="light"></chatgpt-sidebar></html>
